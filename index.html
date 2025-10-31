@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discord Timestamp Generator</title>
+<script>
+  tailwind.config = {
+    darkMode: 'class', // use 'class' to toggle dark mode manually
+  }
+</script>
+
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-b from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 min-h-screen flex items-center justify-center p-6 transition-colors duration-300">
+<div class="w-full max-w-4xl bg-white/95 dark:bg-slate-900/80 backdrop-blur-md rounded-2xl shadow-2xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+
+  <!-- Left panel -->
+  <div class="space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-2xl font-extrabold tracking-tight dark:text-white">Discord Timestamp Generator</h2>
+      <div class="text-sm text-slate-500 dark:text-slate-400">DST-aware · All IANA timezones</div>
+    </div>
+
+    <label class="block text-sm font-medium text-slate-600 dark:text-slate-300">Date & Time</label>
+    <input id="datetime" type="datetime-local" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 p-3 shadow-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-200">
+
+    <div>
+      <label class="block text-sm font-medium text-slate-600 dark:text-slate-300">Timezone</label>
+      <select id="timezone" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 p-3 shadow-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-200"></select>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="block text-sm font-medium text-slate-600 dark:text-slate-300">Format</label>
+        <select id="format" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 p-3 shadow-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-200">
+          <option value="t">Short time (t)</option>
+          <option value="T">Long time (T)</option>
+          <option value="d">Short date (d)</option>
+          <option value="D">Long date (D)</option>
+          <option value="f" selected>Short date/time (f)</option>
+          <option value="F">Long date/time (F)</option>
+          <option value="R">Relative (R)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-600 dark:text-slate-300">Clock</label>
+        <div class="mt-1 flex items-center gap-3">
+          <button id="clock24" class="flex-1 py-2 rounded-xl border bg-slate-900 text-white">24h</button>
+          <button id="clock12" class="flex-1 py-2 rounded-xl border bg-white text-slate-700 dark:bg-slate-800 dark:text-slate-200">12h</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-2">
+      <label class="block text-sm font-medium text-slate-600 dark:text-slate-300">Generated</label>
+      <div class="mt-2 flex items-center gap-3">
+        <input id="generated" readonly class="flex-1 rounded-xl p-3 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-200">
+        <button id="copyGenerated" class="rounded-xl px-4 py-2 bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold shadow-md">Copy</button>
+      </div>
+    </div>
+    <div class="text-sm text-slate-500 dark:text-slate-400">Tip: paste the generated string into Discord and it will render according to each user's timezone.</div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="p-4 rounded-xl bg-gradient-to-b from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 border border-slate-100 dark:border-slate-700 shadow-inner">
+    <div class="flex items-start justify-between">
+      <div>
+        <div class="text-slate-500 text-sm dark:text-slate-400">Live preview</div>
+        <h3 id="preview" class="text-xl font-bold dark:text-white"></h3>
+        <div class="mt-2 text-sm text-slate-600 dark:text-slate-300">Timezone: <span id="previewTimezone" class="font-medium"></span></div>
+      </div>
+      <div class="text-right">
+        <div class="text-xs text-slate-400 light:text-slate-500">Previewing how your timestamp will resolve</div>
+        <div class="mt-4 inline-flex gap-2">
+          <button id="copyPreview" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 hover:bg-slate-100">
+            Copy preview
+          </button>
+          <button id="copyTag" class="px-3 py-2 rounded-lg bg-slate-900 text-white">Copy tag</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 text-xs text-slate-500 dark:text-slate-400">
+      <strong>How it works:</strong> the generator computes the Unix epoch for the exact wall-clock time in the chosen IANA timezone (handling DST), then renders the Discord timestamp tag you can paste into Discord.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Theme selector
+  function applyMode(mode) {
+      document.documentElement.classList.remove('dark');
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark');
+      }
+  }
+  modeSelect.addEventListener('change', e => applyMode(e.target.value));
+  applyMode('os'); // default to OS
+
+  // Timestamp generator logic (unchanged)
+  const datetimeInput = document.getElementById('datetime');
+  const timezoneSelect = document.getElementById('timezone');
+  const formatSelect = document.getElementById('format');
+  const preview = document.getElementById('preview');
+  const previewTimezone = document.getElementById('previewTimezone');
+  const generatedInput = document.getElementById('generated');
+  const clock24Btn = document.getElementById('clock24');
+  const clock12Btn = document.getElementById('clock12');
+
+  let use24 = true;
+
+  function populateTimezones() {
+    let zones = [];
+    if (Intl.supportedValuesOf) {
+      try { zones = Intl.supportedValuesOf('timeZone'); } catch(e){}
+    }
+    if (zones.length === 0) {
+      zones = ["UTC","Europe/London","Europe/Paris","Europe/Berlin","America/New_York","America/Chicago","America/Denver","America/Los_Angeles","Asia/Tokyo","Asia/Shanghai","Asia/Kolkata","Australia/Sydney","Pacific/Auckland"];
+    }
+    zones.forEach(tz => {
+      const option = document.createElement('option');
+      option.value = tz;
+      option.textContent = tz;
+      timezoneSelect.appendChild(option);
+    });
+    try {
+      timezoneSelect.value = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
+    } catch(e) {
+      timezoneSelect.value = "Europe/Paris";
+    }
+  }
+
+  function pad(n){ return n.toString().padStart(2,'0'); }
+
+  function epochForZone(date, tz) {
+    const asUTC = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds());
+    const pivot = new Date(asUTC);
+    const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    const parts = f.formatToParts(pivot);
+    const map = {};
+    parts.forEach(p=>map[p.type]=p.value);
+    const localStr = `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}:${map.second}`;
+    const parsedAsLocal = new Date(localStr);
+    const offset = parsedAsLocal.getTime() - pivot.getTime();
+    return Math.floor((asUTC - offset)/1000);
+  }
+
+  function update() {
+    const dt = new Date(datetimeInput.value);
+    if (isNaN(dt)) return;
+    const tz = timezoneSelect.value;
+    const epoch = epochForZone(dt, tz);
+    const format = formatSelect.value;
+    const discordTag = `<t:${epoch}:${format}>`;
+    generatedInput.value = discordTag;
+    const human = new Date(epoch*1000).toLocaleString(undefined,{timeZone:tz,hour12:!use24,year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    preview.textContent = human;
+    previewTimezone.textContent = tz;
+  }
+
+  function copy(text) { navigator.clipboard.writeText(text); }
+
+  datetimeInput.addEventListener('input', update);
+  timezoneSelect.addEventListener('change', update);
+  formatSelect.addEventListener('change', update);
+
+  clock24Btn.addEventListener('click', ()=>{
+    use24=true; update();
+    clock24Btn.classList.add('bg-slate-900','text-white');
+    clock24Btn.classList.remove('bg-white','text-slate-700','dark:bg-slate-800','dark:text-slate-200');
+    clock12Btn.classList.add('bg-white','text-slate-700','dark:bg-slate-800','dark:text-slate-200');
+    clock12Btn.classList.remove('bg-slate-900','text-white');
+  });
+  clock12Btn.addEventListener('click', ()=>{
+    use24=false; update();
+    clock12Btn.classList.add('bg-slate-900','text-white');
+    clock12Btn.classList.remove('bg-white','text-slate-700','dark:bg-slate-800','dark:text-slate-200');
+    clock24Btn.classList.add('bg-white','text-slate-700','dark:bg-slate-800','dark:text-slate-200');
+    clock24Btn.classList.remove('bg-slate-900','text-white');
+  });
+
+  document.getElementById('copyGenerated').addEventListener('click', ()=>copy(generatedInput.value));
+  document.getElementById('copyPreview').addEventListener('click', ()=>copy(preview.textContent));
+  document.getElementById('copyTag').addEventListener('click', ()=>copy(generatedInput.value));
+
+  // initialize
+  populateTimezones();
+  const now = new Date();
+  now.setSeconds(0,0);
+  datetimeInput.value = now.toISOString().slice(0,16);
+  update();
+</script>
+</body>
+</html>
